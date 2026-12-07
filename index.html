@@ -189,28 +189,29 @@ const said2=(label,s,q)=>val(s,q)?["- **"+label+"**",quote(s,q)]:[];
 function mirror(){
  const out=[],add=(title,...p)=>{p=p.flat(3).filter(Boolean);if(p.length)out.push([title,p])};
  const rated=DIM.map((d,k)=>({d,k,v:D.r[19+k]})).filter(o=>o.v);
- let care=null,picks=[];
+ let care=null,picks=[],chosen=[];D.pick=D.pick||{};
+ const choose=(id,q,ks)=>{if(!ks.length)return"";const c=D.pick[id];if(ks.includes(c)&&!chosen.includes(c))chosen.push(c);return"@ "+id+"|"+q+"|"+ks.join(",")};
  if(rated.length){
   const hi=Math.max(...rated.map(o=>o.v)),lo=Math.min(...rated.map(o=>o.v));
   const part=rated.length<10?`Leitura parcial: ${rated.length} de 10 dimensões marcadas.`:"";
   const row=o=>`- **${o.d[0]}** · ${o.v} de 5`;
-  if(hi===lo)add("Seu cavalo hoje",part,`Você deu a mesma nota (**${hi}**) ${rated.length>1?"a todas as dimensões marcadas":"à dimensão marcada"}.`,"? Qual delas, se você olhar de novo, pede um pouco mais de presença?");
+  if(hi===lo)add("Seu cavalo hoje",part,`Você deu a mesma nota (**${hi}**) ${rated.length>1?"a todas as dimensões marcadas":"à dimensão marcada"}.`,choose("same","Todas ficaram com a mesma nota. Qual delas você quer olhar de novo e dar um passo esta semana?",rated.map(o=>o.k)));
   else{
    const strong=rated.filter(o=>o.v>=4).sort((a,b)=>b.v-a.v),mid=rated.filter(o=>o.v===3),low=rated.filter(o=>o.v<=2).sort((a,b)=>a.v-b.v);
-   if(strong.length)add("Onde seu cavalo está mais presente",part,strong.map(row),"? Como essa presença pode apoiar o resto da sua jornada?");
+   if(strong.length)add("Onde seu cavalo está mais presente",part,strong.map(row),choose("strong",`Você já está forte em ${join(strong.map(o=>o.d[0]))}. Em qual destas outras você quer dar um passo esta semana?`,[...mid,...low].map(o=>o.k)));
    else add("Onde seu cavalo está mais presente",part,"Hoje nenhuma dimensão chegou a 4. Isso também é um retrato.",...(l=>[l.slice(0,3).map(o=>`- **${o.d[0]}** · ${o.v} de 5, sua nota mais alta`),l.length>3&&`E mais ${l.length-3} com a mesma nota.`])(rated.filter(o=>o.v===hi)));
-   if(strong.length||hi>3)add("Em movimento",mid.map(row),mid.length&&"? Qual delas você quer impulsionar?");
+   if(strong.length||hi>3)add("Em movimento",mid.map(row),choose("mid","Estas estão a meio caminho. Em qual delas você quer dar um passo esta semana?",mid.map(o=>o.k)));
    if(low.length)add("Onde ele pede mais presença",low.slice(0,3).map(o=>[`- **${o.d[0]}** · ${o.v} de 5: ${o.d[2]}`,quote(19+o.k,0)]));
-   else add("Onde ele pede mais presença","Nenhuma dimensão ficou abaixo de 3.",...(l=>[l.slice(0,3).map(o=>`- **${o.d[0]}** · ${o.v} de 5, seu ponto mais baixo`),l.length>3&&`E mais ${l.length-3} com a mesma nota.`])(rated.filter(o=>o.v===lo)),"? O que você gostaria de fortalecer ainda mais?");
+   else add("Onde ele pede mais presença","Nenhuma dimensão ficou abaixo de 3.",...(l=>[l.slice(0,3).map(o=>`- **${o.d[0]}** · ${o.v} de 5, seu ponto mais baixo`),l.length>3&&`E mais ${l.length-3} com a mesma nota.`])(rated.filter(o=>o.v===lo)),choose("up","Estas são as suas notas mais baixas hoje. Qual delas você quer fortalecer ainda mais esta semana?",rated.filter(o=>o.v===lo).slice(0,5).map(o=>o.k)));
    care=rated.filter(o=>o.v===lo)[0];
   }
  }
  if(rated.length){const s=[...rated].sort((a,b)=>a.v-b.v||a.k-b.k),lo2=s.slice(0,2),hi1=s.slice().reverse().find(o=>!lo2.includes(o));picks=[...lo2,...(hi1&&hi1.v>lo2[lo2.length-1].v?[hi1]:[])];
-  add("Perguntas para você",picks.map(o=>[`- **${o.d[0]}** · ${o.v} de 5`,"? "+PQ[o.k][o.v-1],pqa(o.k)&&"> "+pqa(o.k).replace(/\s*\n\s*/g," ")]))}
+  add("Perguntas para você",picks.map(o=>[`- **${o.d[0]}** · ${o.v} de 5`,"! "+o.k+"|"+PQ[o.k][o.v-1]]))}
  const verbs={29:"empaca",30:"dispara",31:"sai do caminho",32:"perde as rédeas"},X4=[29,30,31,32];
  const sig=X4.filter(s=>D.r[s]>=2).sort((a,b)=>D.r[b]-D.r[a]);
- if(sig.length)add("Sinais que você reconheceu","Seu cavalo:",sig.map(s=>[`- **${verbs[s]}** · ${LEVELS[D.r[s]-1].toLowerCase()}`,quote(s,0)]),"Não são defeitos: são sinais.","? O que esse padrão tenta resolver ou proteger?");
- else if(X4.some(s=>D.r[s]))add("Seus Pontos X","Nenhum dos sinais apareceu por enquanto.","? O que ajuda você a manter esse fluxo?");
+ if(sig.length)add("Sinais que você reconheceu","Seu cavalo:",sig.map(s=>[`- **${verbs[s]}** · ${LEVELS[D.r[s]-1].toLowerCase()}`,quote(s,0)]),"Não são defeitos: são sinais.");
+ else if(X4.some(s=>D.r[s]))add("Seus Pontos X","Nenhum dos sinais apareceu por enquanto.");
  if(D.x.length)add("Padrões que você nomeou",D.x.map(p=>`- **${p}**`),"Reconhecê-los abre espaço para escolher uma nova resposta.");
  add("Na sua própria voz",said2("Seu alvo",5,0),said2("Para seguir mais leve, cortar",6,0),said2("Quem te fortalece",13,1),said2("O que não quer esquecer",18,0));
  add("O que percebi para fechar",said2("O que percebi sobre meu jeito de agir, decidir ou persistir",34,0),said2("Onde esse padrão se repete",34,1),said2("O que ele tenta resolver ou proteger",34,2),said2("Que outra resposta quero experimentar",34,3));
@@ -218,6 +219,7 @@ function mirror(){
  add("Convites que escolhi",(D.g||[]).map(k=>`- **${DIM[k][0]}**: ${DIM[k][3]}`));
  const steps=[];
  if(care&&!(D.g||[]).length)steps.push([`**Pequeno convite para ${care.d[0]}:** ${care.d[3]}`]);
+ chosen.filter(k=>!(D.g||[]).includes(k)&&!(care&&care.k===k&&!(D.g||[]).length)).forEach(k=>steps.push([`**Escolha sua: dar mais presença a ${DIM[k][0]}**`,DIM[k][3]]));
  picks.filter(o=>pqa(o.k)).forEach(o=>steps.push([`**Dar um passo a partir da sua resposta sobre ${o.d[0]}**`,"> "+pqa(o.k).replace(/\s*\n\s*/g," ")]));
  if(val(33,1))steps.push(["**A atitude que você quer experimentar**",quote(33,1)]);
  if(val(34,3))steps.push(["**A outra resposta que você quer experimentar**",quote(34,3)]);
@@ -226,11 +228,20 @@ function mirror(){
  add("Sua cavalgada de 7 dias",steps.map(([first,...rest],n)=>[(n+1)+" "+first,...rest]));
  if(D.t!==null){const t=TOOLS[D.t];add("Para viver na prática",`**${t[0]} — ${t[1]}**`,`Pergunta central: ${t[2]}`,`Para observar: ${t[3]}.`,"É a vivência que mostra o padrão. Depois, volte aqui e escreva o que apareceu.")}
  return out}
-const plain=v=>v.startsWith("> ")?"  “"+v.slice(2)+"”":(/^\d /.test(v)?v.replace(" ",". "):v.startsWith("- ")?"• "+v.slice(2):v.replace(/^\? /,"")).replace(/\*\*/g,"");
+const plain=v=>v.startsWith("@ ")?(a=>a[1]+(D.pick&&a[2].split(",").includes(String(D.pick[a[0]]))?" → "+DIM[D.pick[a[0]]][0]:""))(v.slice(2).split("|")):v.startsWith("! ")?v.slice(2).split("|")[1]+(pqa(+v.slice(2).split("|")[0])?"\n  “"+pqa(+v.slice(2).split("|")[0])+"”":""):v.startsWith("> ")?"  “"+v.slice(2)+"”":(/^\d /.test(v)?v.replace(" ",". "):v.startsWith("- ")?"• "+v.slice(2):v.replace(/^\? /,"")).replace(/\*\*/g,"");
 function rich(parent,text){text.split("**").forEach((t,k)=>parent.append(k%2?el("strong",{textContent:t}):t));return parent}
+let pT=0;
+function refreshPlan(){const T="Sua cavalgada de 7 dias",m=mirror().find(x=>x[0]===T),b=[...document.querySelectorAll("#stage .box")].find(x=>x.firstChild&&x.firstChild.textContent===T);
+ if(m&&b)b.replaceChildren(el("h3",{textContent:T}),...fmt(m[1]));else{const y=scrollY;render();scrollTo(0,y)}
+ clearTimeout(pT);pT=setTimeout(()=>{const im=$("poster");if(im)poster().then(c=>im.src=c.toDataURL("image/png"))},500)}
 function fmt(lines){
  const nodes=[];let list=null;
  for(const v of lines){
+  if(v.startsWith("@ ")){const[id,q,ks]=v.slice(2).split("|"),ok=ks.split(",").map(Number);list=null;
+   const row=el("div",{className:"chips"});ok.forEach(k=>{const b=btn(DIM[k][0],()=>{if(D.pick[id]===k)delete D.pick[id];else D.pick[id]=k;save();[...row.children].forEach((c,n)=>c.setAttribute("aria-pressed",D.pick[id]===ok[n]));refreshPlan()});b.setAttribute("aria-pressed",D.pick[id]===k);row.append(b)});
+   nodes.push(el("p",{className:"ask",textContent:q}),row,el("p",{className:"hint",textContent:"A que você escolher entra no seu plano de 7 dias."}));continue}
+  if(v.startsWith("! ")){const[k,q]=v.slice(2).split("|");list=null;
+   nodes.push(el("p",{className:"ask",textContent:q}),el("textarea",{value:D.a["pq"+k]||"",placeholder:"Se quiser, escreva sua resposta…",oninput:e=>{D.a["pq"+k]=e.target.value;save();refreshPlan()}}));continue}
   const num=/^(\d) (.*)/.exec(v),bul=v.startsWith("- ");
   if(num||bul){const tag=num?"OL":"UL";if(!list||list.tagName!==tag){list=el(tag,{});nodes.push(list)}list.append(rich(el("li",{}),num?num[2]:v.slice(2)))}
   else if(v.startsWith("> ")){const q=el("blockquote",{textContent:v.slice(2)});list?list.lastChild.append(q):nodes.push(q)}

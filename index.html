@@ -50,13 +50,14 @@ svg{display:block;width:100%;max-width:560px;margin:auto}
 .dot{display:inline-block;width:12px;height:12px;border-radius:6px;margin:0 4px 0 10px}
 .box>h3{border-bottom:2px solid var(--c);padding-bottom:6px}.box ul,.box ol{padding-left:22px;margin:8px 0}.box li{padding:8px 0;border-bottom:1px solid var(--c);overflow-wrap:anywhere}.box li:last-child{border:0}.box li::marker{color:var(--v);font-weight:700}
 blockquote{margin:6px 0 0;padding:6px 12px;border-left:4px solid var(--b);background:#fff;border-radius:0 8px 8px 0;font-style:italic}
+.plano{background:var(--v);color:#fff;border:0;padding:20px 18px;box-shadow:0 8px 24px #1f4d1650;margin:22px 0}.plano>h3{color:#fff;font-size:1.55em;border-color:#ffffff55}.plano p.sub{color:#dcebc9;font-size:16px}.plano strong{color:#fff}.plano ol{list-style:none;padding-left:0}.plano li{border-color:#ffffff33}.plano li::marker{color:#dcebc9}.plano blockquote{background:#ffffff1f;color:#fff;border-color:#a9c796}.plano p.ask{background:#ffffff1f;color:#fff}
 .ask{background:var(--c);border-radius:10px;padding:10px 12px;font-weight:600}
 .item ol{padding-left:22px;margin:8px 0}.item li{padding:8px 0;border-bottom:1px dashed var(--c);overflow-wrap:anywhere}.item li:last-child{border:0}
 #card:not(:empty){border-top:2px solid var(--c);margin-top:12px;padding-top:6px}
 .grid.res{grid-template-columns:1fr}.grid.res>aside{display:none}.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;justify-content:flex-end;padding:6px 0;pointer-events:none}.top button{pointer-events:auto;box-shadow:0 2px 8px #0002}@media(max-width:480px){main{padding:10px}.card{padding:14px}.box{padding:10px}.nav button{flex:1 1 auto}#dots{grid-template-columns:repeat(6,1fr)}.scale button{flex:1;min-width:0;padding:9px 0}}
 img,svg,textarea,input{max-width:100%}
 .privacy{text-align:center;font-size:15px;color:#566350}
-@media(max-width:720px){.grid{grid-template-columns:1fr}.hero .pic{max-width:130px}#dots{grid-template-columns:repeat(7,1fr)}}
+@media(max-width:720px){.grid{grid-template-columns:1fr}.grid.ini>#stage{order:-1}.hero .pic{max-width:130px}#dots{grid-template-columns:repeat(7,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -123,6 +124,10 @@ S.push(["Para fechar","O que percebi sobre meu jeito de agir, decidir ou persist
 const N=S.length,END=N;
 const PHASES=[[0,19,"1. Amazona Selfie","Quem sou eu e como conduzo minha vida?"],[19,29,"2. Cavalo Selfie","Quais forças vivem em mim?"],[29,34,"3. Pontos X","O que interrompe meu fluxo? Não são defeitos: são sinais."],[34,35,"4. Para fechar","Para guardar o que você percebeu. Esta etapa é opcional."]];
 const scaled=s=>s>=19&&s<33;
+const SQ={5:[0],18:[0,3]},P=[5,...Array.from({length:14},(_,k)=>19+k),18];
+const path=()=>D.curta?P:S.map((_,s)=>s);
+const nxt=s=>{const p=path(),k=p.indexOf(s);return k<0||k>=p.length-1?END:p[k+1]};
+const prv=s=>{if(s>=END)return path()[path().length-1];const p=path(),k=p.indexOf(s);return k<=0?-1:p[k-1]};
 const KEY="jornada-amazona";
 let D={a:{},r:{},x:[],t:null,nome:""},i=-1,dl=null;
 try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -130,19 +135,21 @@ try{D=Object.assign(D,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 const $=id=>document.getElementById(id);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}};
 const val=(s,q)=>(D.a[s+"_"+q]||"").trim();
-const done=s=>s===34?[0,1,2,3].some(q=>val(34,q)):scaled(s)?!!D.r[s]:S[s].slice(1).every((_,q)=>val(s,q));
+const done=s=>D.curta?(scaled(s)?!!D.r[s]:SQ[s].every(q=>val(s,q))):s===34?[0,1,2,3].some(q=>val(34,q)):scaled(s)?!!D.r[s]:S[s].slice(1).every((_,q)=>val(s,q));
 const started=s=>!!D.r[s]||S[s].slice(1).some((_,q)=>val(s,q));
 function el(t,props,...kids){const e=Object.assign(document.createElement(t),props);e.append(...kids);return e}
 const btn=(txt,fn,cls="")=>el("button",{type:"button",textContent:txt,onclick:fn,className:cls});
 const label=s=>s<18?s+1:s===18?"➤":s<29?s-18:s<34?s-28:"✦";
-const count=()=>S.filter((_,s)=>done(s)).length;
+const count=()=>path().filter(done).length;
 function progress(){
  const n=count();
- $("col").style.clipPath=`inset(${100-n/N*100}% 0 0 0)`;
- $("count").textContent=`${n} de ${N} etapas completas`;
+ const T=path().length;$("col").style.clipPath=`inset(${100-n/T*100}% 0 0 0)`;
+ $("count").textContent=`${n} de ${T} etapas completas`+(D.curta?" · versão curta":"");
  const kids=[];
- PHASES.forEach(([from,to,name])=>{kids.push(el("div",{className:"phase",textContent:name}));
-  for(let s=from;s<to;s++){const b=btn(label(s),()=>go(s),(started(s)?"ok ":"")+(s===i?"on":""));b.title=S[s][0];b.setAttribute("aria-label",name+": "+S[s][0]);kids.push(b)}});
+ if(D.curta){kids.push(el("div",{className:"phase",textContent:"Versão curta"}));
+  P.forEach((s,n)=>{const b=btn(n+1,()=>go(s),(started(s)?"ok ":"")+(s===i?"on":""));b.title=S[s][0];b.setAttribute("aria-label","Etapa "+(n+1)+": "+S[s][0]);kids.push(b)})}
+ else PHASES.forEach(([from,to,name])=>{if(D.curta&&!P.some(s=>s>=from&&s<to))return;kids.push(el("div",{className:"phase",textContent:name}));
+  for(let s=from;s<to;s++){if(D.curta&&!P.includes(s))continue;const b=btn(label(s),()=>go(s),(started(s)?"ok ":"")+(s===i?"on":""));b.title=S[s][0];b.setAttribute("aria-label",name+": "+S[s][0]);kids.push(b)}});
  kids.push(btn("Meu Espelho ✦",()=>go(END),"last"));
  $("dots").replaceChildren(...kids);
 }
@@ -151,25 +158,29 @@ function toggle(items,isOn,pick,cls){const w=el("div",{className:cls});
  const paint=()=>[...w.children].forEach((b,k)=>b.setAttribute("aria-pressed",isOn(k)));
  items.forEach((t,k)=>w.append(btn(t,()=>{pick(k);save();paint();progress()})));paint();return w}
 function render(){
- const st=$("stage");st.replaceChildren();progress();document.querySelector(".grid").classList.toggle("res",i>=END);
+ const st=$("stage");st.replaceChildren();progress();document.querySelector(".grid").classList.toggle("res",i>=END);document.querySelector(".grid").classList.toggle("ini",i<0);
  if(i<0){
+  if(D.curta===undefined&&count())D.curta=false;
   const name=el("input",{id:"nome",value:D.nome,placeholder:"Como você quer ser chamada?",oninput:e=>{D.nome=e.target.value;save()}});
   st.append(el("h2",{textContent:"Qual é a sua jornada?"}),
    el("p",{textContent:"Três mapas (a Amazona, quem sou; o Cavalo, as forças que vivem em mim; e os Pontos X, o que interrompe meu fluxo) e um fechamento opcional. No final, o Espelho da Jornada devolve o que você contou, como um mapa de reflexão, não um teste. Responda no seu ritmo, pule e volte quando quiser. A amazona ganha cor a cada etapa."}),
+   el("label",{textContent:"Como você quer fazer a jornada?"}),
+   el("div",{className:"chips"},...[[true,"Versão curta · uns 5 minutos","16 etapas, quase todas de toque. Já gera o Espelho."],[false,"Jornada completa","Todas as perguntas, para escrever com calma."]].map(([v,t,d])=>{const b=btn(t,()=>{D.curta=v;save();render()});b.setAttribute("aria-pressed",D.curta===v);return b})),
+   el("p",{className:"hint",textContent:D.curta===undefined?"Escolha uma das duas para começar. Você pode mudar depois, sem perder o que já respondeu.":D.curta?"Versão curta: 3 perguntas para escrever, 10 notas e 4 sinais. Você pode mudar para a completa quando quiser.":"Jornada completa: todas as perguntas. Você pode mudar para a curta quando quiser."}),
    el("label",{htmlFor:"nome",textContent:"Seu nome (opcional)"}),name,
-   el("div",{className:"nav"},btn(count()?"Continuar minha jornada":"Montar na sela",()=>{const f=S.findIndex((_,s)=>!done(s));go(f<0?END:f)},"p"),btn("Ver meu Espelho",()=>go(END))));
+   el("div",{className:"nav"},(()=>{const b=btn(count()?"Continuar minha jornada":"Montar na sela",()=>{const f=path().find(s=>!done(s));go(f===undefined?END:f)},"p");b.disabled=D.curta===undefined;return b})(),btn("Ver meu Espelho",()=>go(END))));
   return}
  if(i>=END)return result(st);
- const [t,...qs]=S[i],ph=PHASES.find(p=>i>=p[0]&&i<p[1]);
+ const [t,...qs0]=S[i],ph=PHASES.find(p=>i>=p[0]&&i<p[1]),qs=D.curta?qs0.map((q,k)=>[q,k]).filter(([,k])=>(SQ[i]||[]).includes(k)):qs0.map((q,k)=>[q,k]);
  const h=el("div",{className:"head"});
  if(i<18){const ic=el("div",{className:"ico"});ic.style.backgroundPosition=(i/17*100)+"% 0";h.append(ic)}
- h.append(el("div",{},el("div",{textContent:ph[2]+(i===18||i===34?"":` · ${label(i)} de ${i<18?18:ph[1]-ph[0]}`)}),el("h2",{textContent:t})));
+ h.append(el("div",{},el("div",{textContent:ph[2]+(D.curta?` · ${P.indexOf(i)+1} de ${P.length}`:i===18||i===34?"":` · ${label(i)} de ${i<18?18:ph[1]-ph[0]}`)}),el("h2",{textContent:t})));
  st.append(h);
- if(i===ph[0])st.append(el("p",{},el("em",{textContent:ph[3]})));
+ if(i===ph[0]||(D.curta&&P.find(s=>s>=ph[0]&&s<ph[1])===i))st.append(el("p",{},el("em",{textContent:ph[3]})));
  if(i>=19&&i<29)st.append(el("p",{textContent:DIM[i-19][1]}));
  const msg=el("div",{id:"msg"});msg.setAttribute("aria-live","polite");
  const cheer=()=>{msg.textContent=done(i)?"✦ Etapa completa. Siga em frente, amazona.":""};
- qs.forEach((q,k)=>{
+ qs.forEach(([q,k])=>{
   const id="q"+k;
   st.append(el("label",{htmlFor:id,textContent:q}),el("textarea",{id,value:D.a[i+"_"+k]||"",placeholder:"Escreva o que vier primeiro…",
    oninput:e=>{D.a[i+"_"+k]=e.target.value;save();progress();cheer()}}));
@@ -179,7 +190,7 @@ function render(){
  if(i===33)st.append(el("label",{textContent:"Quais padrões você reconhece? (marque quantos quiser)"}),
   toggle(PAT,k=>D.x.includes(PAT[k]),k=>{const p=PAT[k];D.x=D.x.includes(p)?D.x.filter(v=>v!==p):[...D.x,p]},"chips"),
   el("label",{textContent:"Qual ferramenta você quer experimentar para viver isso na prática?"}),toggle(TOOLS.map(v=>v[0]+" — "+v[1]),k=>D.t===k,k=>{D.t=k},"chips"),el("p",{className:"hint",textContent:"Lemniscata: como lido com o flow? · Shamrock: como lido com projetos? · Butterfly Way: como lido com prioridades?"}));
- st.append(msg,el("div",{className:"nav"},btn("← Voltar",()=>go(i-1)),btn(i<N-1?"Próxima →":"Revelar meu Espelho ✦",()=>go(i+1),"p")));
+ st.append(msg,el("div",{className:"nav"},btn("← Voltar",()=>go(prv(i))),btn(nxt(i)<END?"Próxima →":"Revelar meu Espelho ✦",()=>go(nxt(i)),"p")));
 }
 /* O Espelho: regras simples sobre o que ela marcou e escreveu */
 const join=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" e "+a[a.length-1];
@@ -217,22 +228,32 @@ function mirror(){
  add("O que percebi para fechar",said2("O que percebi sobre meu jeito de agir, decidir ou persistir",34,0),said2("Onde esse padrão se repete",34,1),said2("O que ele tenta resolver ou proteger",34,2),said2("Que outra resposta quero experimentar",34,3));
  add("Onde quero estar",Object.keys(D.w||{}).filter(k=>D.r[19+ +k]).map(k=>`- **${DIM[k][0]}**: de ${D.r[19+ +k]} para ${D.w[k]}`));
  add("Convites que escolhi",(D.g||[]).map(k=>`- **${DIM[k][0]}**: ${DIM[k][3]}`));
- const steps=[];
- if(care&&!(D.g||[]).length)steps.push([`**Pequeno convite para ${care.d[0]}:** ${care.d[3]}`]);
- chosen.filter(k=>!(D.g||[]).includes(k)&&!(care&&care.k===k&&!(D.g||[]).length)).forEach(k=>steps.push([`**Escolha sua: dar mais presença a ${DIM[k][0]}**`,DIM[k][3]]));
- picks.filter(o=>pqa(o.k)).forEach(o=>steps.push([`**Dar um passo a partir da sua resposta sobre ${o.d[0]}**`,"> "+pqa(o.k).replace(/\s*\n\s*/g," ")]));
- if(val(33,1))steps.push(["**A atitude que você quer experimentar**",quote(33,1)]);
- if(val(34,3))steps.push(["**A outra resposta que você quer experimentar**",quote(34,3)]);
- if(val(18,3))steps.push(["**Seu próximo movimento**",quote(18,3)]);
- if(steps.length||(D.g||[]).length)steps.push([(D.g||[]).length&&!steps.length?"**Pratique os convites que você escolheu.**":"**Siga escolhendo um passo por dia.**"],["**No sétimo dia**, volte aqui e pergunte: o que mudou no meu ritmo?"]);
- add("Sua cavalgada de 7 dias",steps.map(([first,...rest],n)=>[(n+1)+" "+first,...rest]));
+ const G=[...(D.g||[])];[care&&care.k,...chosen].forEach(k=>{if(k!==null&&k!==undefined&&!G.includes(k))G.push(k)});
+ const tk=t=>t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(Boolean),seen=[];
+ const fresh=t=>{const a=tk(t);return a.length>0&&!seen.some(b=>{const m=Math.min(a.length,b.length),c=a.filter(w=>b.includes(w)).length;return m>=3&&c/m>=.7})};
+ const use=(...c)=>{for(const t of c){if(t&&fresh(t)){seen.push(tk(t));return t}}return""};
+ const one=t=>t.replace(/\s*\n\s*/g," ");
+ const gest=k=>k===undefined?"":`**Presença em ${DIM[k][0]}.** ${DIM[k][3]}`;
+ const pqAns=picks.filter(o=>pqa(o.k));
+ const dia=[];
+ dia[1]=[gest(G[0])||"**Presença hoje.** Escolha uma situação de hoje e esteja presente nela, em vez de empurrar."];
+ const t2=use(val(33,1),val(34,3)),t4=pqAns.map(o=>[o,use(pqa(o.k))]).find(x=>x[1]),t5=use(val(13,1)),t6=use(val(18,3),val(34,3));
+ dia[2]=t2?["**Experimente a atitude que você escolheu.**","> "+one(t2)]:["**Experimente uma atitude nova.** Escolha uma pequena, diferente do seu padrão, e teste uma vez."];
+ dia[3]=[gest(G[1])||"**Presença onde ela pede.** Escolha uma dimensão da Roda com nota baixa e dedique 10 minutos a ela."];
+ dia[4]=t4?[`**Dê um passo a partir da sua resposta sobre ${t4[0].d[0]}.**`,"> "+one(t4[1])]:G[2]!==undefined?[gest(G[2])]:["**Volte a uma pergunta do Espelho.** Escolha uma e escreva uma linha de resposta."];
+ dia[5]=t5?["**Procure quem te fortalece.** Conte a essa pessoa um passo seu.","> "+one(t5)]:["**Peça apoio.** Peça uma ajuda concreta a uma pessoa de confiança."];
+ dia[6]=t6?["**Dê o seu próximo movimento.**","> "+one(t6)]:["**Escolha um próximo movimento.** Algo pequeno, com dia e hora marcados."];
+ dia[7]=["**Volte aqui** e pergunte: o que mudou no meu ritmo?"];
+ if(rated.length||G.length||t2||t4||t5||t6)add("Sua cavalgada de 7 dias",[1,2,3,4,5,6,7].map(n=>[n+" **Dia "+n+"** · "+dia[n][0],...dia[n].slice(1)]));
  if(D.t!==null){const t=TOOLS[D.t];add("Para viver na prática",`**${t[0]} — ${t[1]}**`,`Pergunta central: ${t[2]}`,`Para observar: ${t[3]}.`,"É a vivência que mostra o padrão. Depois, volte aqui e escreva o que apareceu.")}
  return out}
-const plain=v=>v.startsWith("@ ")?(a=>a[1]+(D.pick&&a[2].split(",").includes(String(D.pick[a[0]]))?" → "+DIM[D.pick[a[0]]][0]:""))(v.slice(2).split("|")):v.startsWith("! ")?v.slice(2).split("|")[1]+(pqa(+v.slice(2).split("|")[0])?"\n  “"+pqa(+v.slice(2).split("|")[0])+"”":""):v.startsWith("> ")?"  “"+v.slice(2)+"”":(/^\d /.test(v)?v.replace(" ",". "):v.startsWith("- ")?"• "+v.slice(2):v.replace(/^\? /,"")).replace(/\*\*/g,"");
+const plain=v=>/^\d \*\*Dia /.test(v)?v.slice(2).replace(/\*\*/g,""):v.startsWith("@ ")?(a=>a[1]+(D.pick&&a[2].split(",").includes(String(D.pick[a[0]]))?" → "+DIM[D.pick[a[0]]][0]:""))(v.slice(2).split("|")):v.startsWith("! ")?v.slice(2).split("|")[1]+(pqa(+v.slice(2).split("|")[0])?"\n  “"+pqa(+v.slice(2).split("|")[0])+"”":""):v.startsWith("> ")?"  “"+v.slice(2)+"”":(/^\d /.test(v)?v.replace(" ",". "):v.startsWith("- ")?"• "+v.slice(2):v.replace(/^\? /,"")).replace(/\*\*/g,"");
 function rich(parent,text){text.split("**").forEach((t,k)=>parent.append(k%2?el("strong",{textContent:t}):t));return parent}
 let pT=0;
-function refreshPlan(){const T="Sua cavalgada de 7 dias",m=mirror().find(x=>x[0]===T),b=[...document.querySelectorAll("#stage .box")].find(x=>x.firstChild&&x.firstChild.textContent===T);
- if(m&&b)b.replaceChildren(el("h3",{textContent:T}),...fmt(m[1]));else{const y=scrollY;render();scrollTo(0,y)}
+const PLAN="Sua cavalgada de 7 dias";
+const planKids=m=>[el("h3",{textContent:"✦ "+m[0]}),el("p",{className:"sub",textContent:"O mais importante da sua jornada: um passo por dia, do 1 ao 7. Ele muda conforme o que você escolhe e escreve acima."}),...fmt(m[1])];
+function refreshPlan(){const T="Sua cavalgada de 7 dias",m=mirror().find(x=>x[0]===T),b=document.querySelector("#stage .plano");
+ if(m&&b)b.replaceChildren(...planKids(m));else{const y=scrollY;render();scrollTo(0,y)}
  clearTimeout(pT);pT=setTimeout(()=>{const im=$("poster");if(im)poster().then(c=>im.src=c.toDataURL("image/png"))},500)}
 function fmt(lines){
  const nodes=[];let list=null;
@@ -345,15 +366,15 @@ function result(st){
  const copy=async()=>{try{await navigator.clipboard.writeText(fileText());note.textContent="Respostas copiadas."}catch(e){note.textContent="Não foi possível copiar. Selecione o texto abaixo."}};
  const img=el("img",{id:"poster",alt:"Meu mapa Amazona Selfie preenchido"});
  poster().then(c=>img.src=c.toDataURL("image/png"));
- const nav=el("div",{className:"nav"},btn("← Editar",()=>go(N-1)));
+ const nav=el("div",{className:"nav"},btn("← Editar",()=>go(prv(END))));
  if(dl)nav.append(btn("Salvar meu mapa",savePng,"p"));
  nav.append(btn("Copiar respostas",copy));
 
- st.append(el("h2",{textContent:"O Espelho da Jornada"+(D.nome?" de "+D.nome:"")}),el("p",{textContent:"Este Espelho é um mapa de reflexão, não um teste. É um retrato de hoje, não de quem você é. Fique com o que fizer sentido."}),btn("← Voltar às perguntas",()=>go(N-1)));
+ st.append(el("h2",{textContent:"O Espelho da Jornada"+(D.nome?" de "+D.nome:"")}),el("p",{textContent:"Este Espelho é um mapa de reflexão, não um teste. É um retrato de hoje, não de quem você é. Fique com o que fizer sentido."}),btn("← Voltar às perguntas",()=>go(prv(END))));
  const m=mirror();
  if(!m.length)st.append(el("p",{textContent:"Ainda não há respostas suficientes. Preencha algumas etapas e volte."}));
  if(DIM.some((_,k)=>D.r[19+k]))st.append(wheel());
- m.forEach(([t,p])=>st.append(el("div",{className:"box"},el("h3",{textContent:t}),...fmt(p))));
+ [...m.filter(x=>x[0]!==PLAN),...m.filter(x=>x[0]===PLAN)].forEach(x=>st.append(x[0]===PLAN?el("div",{className:"box plano"},...planKids(x)):el("div",{className:"box"},el("h3",{textContent:x[0]}),...fmt(x[1]))));
  st.append(el("p",{className:"hint",textContent:"Quer ver como você muda? Refaça em 30 dias e compare."}),el("p",{className:"hint",textContent:"Se algo aqui mexer muito com você, procure uma pessoa de confiança ou apoio profissional. No Brasil, o CVV atende pelo telefone 188."}),nav,note,el("h2",{textContent:"Meu mapa para guardar"}),img,el("h2",{textContent:"Minhas respostas"}));
  S.forEach((_,s)=>{const d=el("div",{className:"item"},el("h3",{textContent:heading(s)}));
   d.append(el("ol",{},...answers(s).map(([q,v])=>el("li",{},el("strong",{textContent:q}),el("p",{textContent:v})))));st.append(d)});
